@@ -1,5 +1,5 @@
 {
-  "digest": "5124c3a2cec95ea3b75f03fd70dde4a9baecf6f3820c49f304d69317380bb2ce",
+  "digest": "d45cf944b100ae5dc92f932a6a2d44bc32508a2e75c5344059cc72ce47b3c2a7",
   "files": {
     ".agents/PACK_VERSION": "sha256:9502b22018a9cef766c70de01ee8e3919f567cccbb52f5af89f62a83207a2c85",
     ".agents/check_pack.py": "sha256:14aee85f8c1598c9304ea16ba8802db9f3e3fd16f02d74b45e88ed997c8cb49f",
@@ -72,7 +72,7 @@
       "viability-skeptic"
     ]
   },
-  "profile": "b58c71ba2d7ed39fb050cb6704baf865d8cd3d98859d8ffc63755d8d7bb6383b",
+  "profile": "a6ab89c369c91641fd962ef5d0f15b1f2c0ef3eb3b15061ab7d2dc8252cf7451",
   "required": [
     "adversarial-reviewer",
     "api-verifier",

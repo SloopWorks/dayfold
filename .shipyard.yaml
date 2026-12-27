@@ -26,7 +26,7 @@ doc_dirs:
 
 # Shipyard prepends "DO NOT" to each legacy entry. Keep each action prohibitive.
 constraints:
-  - "edit existing adr/ decisions, expand the work item or change scope, pricing, legal terms, child data handling or external actions without operator approval under CLAUDE.md."
+  - "edit an accepted ADR. Supersede it with a new decision. Stay within the work item and obtain operator approval for scope, pricing, legal terms, child data handling or external actions under CLAUDE.md."
   - "parse family content on the server. Preserve content blindness under ADRs 0015 and 0017, author-side intelligence and render-side safety."
   - "send calendar events, identifiers, account names, fingerprints, selections or match decisions off device or include them in sync payloads, APIs, logs, analytics, reports, crash or error data. Require isolation tests for calendar changes under ADR 0063."
   - "change apps/client, apps/ui, apps/androidApp or iOS without reading processes/agent-dev-loop.md, or substitute an unverified toolchain. Use JDK 17 with the pinned Gradle wrapper, Kotlin 2.3.20 and redux-kotlin 1.0.0-alpha05. Run :client:desktopTest and :ui:desktopTest from apps/ for logic and snapshot coverage."

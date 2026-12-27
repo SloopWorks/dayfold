@@ -49,7 +49,7 @@ verify:                      # canonical copies live in processes/agent-dev-loop
 factory:
   swip: true                 # apps/swip-wiring; mandatory sanitizer leak test (ADR 0054)
   design_authority: none     # designs/ is in this repo; it is the authority for the shared modules too
-  debug_drawer: true         # com.sloopworks.debugdrawer:* 0.1.1 (debug) + -noop (release)
+  debug_drawer: true         # core and SWIP 0.1.1, Redux and release noop 0.1.0
   design_system: none        # dayfold does not consume com.sloopworks.ui:foundation yet
   shipyard_project: dayfold  # P-3
   product_atlas: none
@@ -60,7 +60,7 @@ gates:
   design_before_build: true  # ADR 0008 — no deep planning or build of a surface without a mockup
   ui_change_requires_snapshot: true   # re-record BOTH snapshots/macos/ and snapshots/linux/ (CI is Linux)
   review_rounds: [adversarial-reviewer, simplification-reviewer]
-  privacy_review_when: [auth, routes, sync, telemetry, identifiers, migrations, bug-reports, calendar, content-ingestion]
+  privacy_review_when: [apps/api, auth, routes, sync, telemetry, error-reporting, identifiers, migrations, bug-reports, calendar, content-ingestion, CLAUDE.md-guardrails]
   human_gate_when: [children-data, pricing, scope, llm-data-routing, gmail-scopes, external-actions, spend, legal]
   # The human gates are CLAUDE.md's hard guardrails 1-6. A change that touches one is a P0
   # and the verdict is ESCALATE-TO-OPERATOR, however good the code is.
