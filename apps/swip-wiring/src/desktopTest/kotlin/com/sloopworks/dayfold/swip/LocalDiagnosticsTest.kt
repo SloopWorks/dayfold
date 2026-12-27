@@ -1,5 +1,11 @@
 package com.sloopworks.dayfold.swip
 
+import com.sloopworks.dayfold.client.AppState
+import com.sloopworks.dayfold.client.NavigationState
+import com.sloopworks.dayfold.client.OpenAccount
+import com.sloopworks.dayfold.client.OpenFeed
+import com.sloopworks.dayfold.client.Route
+import com.sloopworks.dayfold.client.SearchOrigin
 import com.sloopworks.dayfold.client.Session
 import com.sloopworks.dayfold.client.SessionExpired
 import com.sloopworks.dayfold.client.SessionRestored
@@ -17,6 +23,8 @@ import works.sloop.swip.DropReason
 import works.sloop.swip.InMemorySwipStorage
 import works.sloop.swip.Swip
 import works.sloop.swip.SwipDebugSink
+import works.sloop.swip.lifecycle.LifecycleMachine
+import works.sloop.swip.rk.ReplayGuard
 import works.sloop.swip.pipeline.AnalyticsTransport
 import works.sloop.swip.pipeline.EventBatch
 import works.sloop.swip.pipeline.TransportResult
@@ -68,28 +76,61 @@ class LocalDiagnosticsTest {
     assertTrue(records.none { it is DebugRecord.Batched || it is DebugRecord.Sent || it is DebugRecord.SendFailed })
   }
 
-  @Test fun accountBoundariesClearTheRingAndCloseCollectionUntilSignIn() = runTest {
+  @Test fun recorderAndScreenSubscriptionFoldPrivateRoutes() {
+    for (route in listOf(Route.SmartBriefings, Route.SmartContent, Route.CalendarSettings,
+      Route.CalendarReview, Route.CalendarImport)) {
+      assertEquals(Route.Account.name, diagnosticRouteName(AppState(navigation = NavigationState(route))))
+    }
+    for ((origin, expected) in listOf(SearchOrigin.NOW to Route.Feed, SearchOrigin.HUBS to Route.Hubs)) {
+      val state = AppState(navigation = NavigationState(Route.Search, searchOrigin = origin))
+      assertEquals(expected.name, diagnosticRouteName(state))
+    }
+  }
+
+  @Test fun composedMiddlewareFencesSignOutAndScreenHistoryOnAccountReplacement() = runTest {
     val records = mutableListOf<DebugRecord>()
     val sink = object : SwipDebugSink {
       override fun record(rec: DebugRecord) { records += rec }
     }
     val swip = localDiagnostics(this, sink, "synthetic", { 100L }, { 50L }, { 0.25 })
-    val store = createAppStore(notificationContext = NotificationContext.Inline, debug = false)
-    val dispatch = localAccountBoundary(swip, records::clear)(store)({ it })
+    val lifecycle = LifecycleMachine(swip.analytics, InMemorySwipStorage()) { 50L }
+    val store = createAppStore(
+      notificationContext = NotificationContext.Inline,
+      debug = false,
+      extraEnhancer = localDiagnosticsEnhancer(swip, ReplayGuard.fixed(false), records::clear),
+    )
+    val screens = ReplaceableStoreSubscription<AppState, String>(::diagnosticRouteName, lifecycle::screen)
+    screens.bind(store)
+    val modesDuringTransition = mutableListOf<CollectionMode>()
+    val unsubscribe = store.subscribe { modesDuringTransition += swip.analytics.collectionMode() }
     for (leave in listOf(SignedOut, SessionExpired, SessionRestored(null))) {
       swip.analytics.track(CardOpened)
       assertTrue(records.any { it is DebugRecord.Enqueued })
-      dispatch(leave)
+      store.dispatch(leave)
       assertEquals(CollectionMode.OFF, swip.analytics.collectionMode())
-      assertTrue(records.isEmpty())
-      dispatch(SignInSucceeded(Session("synthetic", "synthetic")))
+      assertTrue(records.isEmpty(), "even the mapped sign-out drop must be cleared")
+      store.dispatch(SignInSucceeded(Session("synthetic", "synthetic")))
       assertEquals(CollectionMode.ANONYMOUS, swip.analytics.collectionMode())
-      assertTrue(records.none { it is DebugRecord.Enqueued })
+      assertEquals("swip:event:account_signed_in:1", records.filterIsInstance<DebugRecord.Enqueued>().single().schema)
     }
-    swip.analytics.track(CardOpened)
-    dispatch(SessionRestored(Session("replacement", "replacement")))
+    assertTrue(modesDuringTransition.all { it == CollectionMode.OFF })
+    store.dispatch(OpenAccount)
+    lifecycle.screen("CalendarReview") // Force the process-wide machine to remember a private prior screen.
+    store.dispatch(SessionRestored(Session("replacement", "replacement")))
+    assertEquals(CollectionMode.OFF, modesDuringTransition.last())
     assertTrue(records.none { it is DebugRecord.Enqueued })
+    store.dispatch(OpenFeed)
+    lifecycle.screen("CalendarImport") // The local sink independently protects direct SDK calls.
+    val seen = records.filterIsInstance<DebugRecord.Enqueued>()
+    assertTrue(seen.isNotEmpty())
+    for (row in seen) {
+      assertEquals("swip:event:screen_view:1", row.schema)
+      assertTrue(row.propsRaw.isEmpty() && row.propsStripped.isNullOrEmpty())
+      assertEquals(null, row.distinctId)
+    }
     assertEquals(0, swip.analytics.flush().sent)
+    unsubscribe()
+    screens.dispose()
     swip.shutdown()
   }
 

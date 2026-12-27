@@ -7,9 +7,16 @@ vendor. A missing gate leaves the store's independent bug recorder available.
 
 The SDK starts OFF, uses memory and forces a no-op transport. Dayfold denies
 every consent scope before enabling the anonymous-safe event view. A count
-event in the inspector followed by a consent drop is expected. The inspector
-hides identifiers. Sign-out, expiry and account replacement clear the ring and
-invalidate pending writes. Only the local anonymous tier reopens on sign-in.
+event in the inspector followed by a consent drop is expected. The sink
+removes account and session IDs and retains only counts for screen views.
+Neither the current nor the previous screen enters the inspector. The
+recorder and lifecycle observer use one route policy that folds search,
+calendar and smart settings into their entry surfaces.
+
+Sign-out, expiry and direct account replacement turn collection OFF during
+the transition, clear the ring and invalidate pending writes. A successful
+sign-in or restore reopens only the local anonymous tier. The composed
+middleware test covers these transitions with the SDK lifecycle tracker.
 The error probe is local and the crash button deliberately
 terminates the app. No automatic crash hook, recovery of prior analytics
 queues or background upload is installed. Older local queues are left

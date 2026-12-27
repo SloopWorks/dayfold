@@ -4,11 +4,7 @@ import android.app.Application
 import com.sloopworks.dayfold.client.AndroidApiConfigHolder
 import com.sloopworks.dayfold.client.ensurePeriodicRefresh
 
-/**
- * Hosts SWIP init in the EARLIEST app code (ADR 0060): the crash handler must be installed
- * before anything can crash during startup. `swipInit` resolves to the debug glue (real) or
- * the release glue (inert `= Unit`), so this class stays SWIP-free and release keeps zero bytes.
- */
+/** Initialize the local debug inspector before the store. Release uses inert glue. */
 class DayfoldApp : Application() {
   override fun onCreate() {
     super.onCreate()

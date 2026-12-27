@@ -3,6 +3,7 @@ package com.sloopworks.dayfold.swip
 import com.sloopworks.dayfold.client.AppState
 import com.sloopworks.dayfold.client.Route
 import com.sloopworks.dayfold.client.RoutinePreviewAction
+import com.sloopworks.dayfold.client.SearchOrigin
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
@@ -41,29 +42,27 @@ import works.sloop.swip.rk.recorder.slices
 fun dayfoldSlices(): List<SliceSpec<AppState>> = slices {
   // Until the routine observability ADR is accepted, the preview route is
   // indistinguishable from its Account entry point in debug journals.
-  slice("route", String.serializer(), { s -> recordedRoute(s.navigation.route) }, { s, v -> s.copy(navigation = s.navigation.copy(route = Route.valueOf(v))) })
+  slice("route", String.serializer(), ::diagnosticRouteName, { s, v -> s.copy(navigation = s.navigation.copy(route = Route.valueOf(v))) })
   slice("syncing", Boolean.serializer(), { s -> s.content.syncing }, { s, v -> s.copy(content = s.content.copy(syncing = v)) })
   slice("detailStack", ListSerializer(String.serializer()), { s -> s.navigation.detailStack }, { s, v -> s.copy(navigation = s.navigation.copy(detailStack = v)) })
   slice("cardsCount", Int.serializer()) { s -> s.content.cards.size } // derived — no apply
   slice("hubFilter", String.serializer(), { s -> s.hubs.filter }, { s, v -> s.copy(hubs = s.hubs.copy(filter = v)) })
 }
 
-// This map has NO exhaustiveness guard — a new Route silently journals its own name — so any
-// route naming a privacy-shaped surface must be added here deliberately. Smart content lists
-// mute labels and Done notes, so even the route name is a weak signal about what a household
-// suppresses; journal it as its Account entry point, exactly as SmartBriefings already is.
-// WI-461 — Calendar routes join the same list: ADR 0063 forbids raw calendar state (events,
-// ids, account names, match decisions) from ever entering a journal, and even "the family
-// opened Calendar Check" is a weak signal about a household's calendar-sync posture worth
-// folding into the same Account bucket rather than a distinguishable route name.
-private fun recordedRoute(route: Route): String =
-  if (
-    route == Route.SmartBriefings ||
-    route == Route.SmartContent ||
-    route == Route.CalendarSettings ||
-    route == Route.CalendarReview ||
-    route == Route.CalendarImport
-  ) Route.Account.name else route.name
+/** One exhaustive route policy for the local journal and the lifecycle observer. */
+fun diagnosticRouteName(state: AppState): String = when (val route = state.navigation.route) {
+  // Entering a private utility cannot distinguish it from its existing entry surface.
+  Route.SmartBriefings, Route.SmartContent, Route.CalendarSettings,
+  Route.CalendarReview, Route.CalendarImport -> Route.Account.name
+  Route.Search -> when (state.navigation.searchOrigin) {
+    SearchOrigin.NOW -> Route.Feed.name
+    SearchOrigin.HUBS -> Route.Hubs.name
+  }
+  Route.Loading, Route.SignIn, Route.AuthError, Route.CreateFamily, Route.Feed,
+  Route.Hubs, Route.Account, Route.JoinInvite, Route.Members, Route.Invite,
+  Route.Devices, Route.EnterCode, Route.AuthorizeDevice, Route.ScanPrimer,
+  Route.ScanDevice, Route.ScanDenied, Route.Proximity -> route.name
+}
 
 /**
  * The SECOND fence (sanitize-at-write, swip docs/12 §6): drops any journaled
