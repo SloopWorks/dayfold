@@ -121,6 +121,8 @@ android {
 
   buildFeatures { compose = true; buildConfig = true }
   compileOptions {
+    // SWIP core 0.1.12 declares this in its Android AAR metadata.
+    isCoreLibraryDesugaringEnabled = true
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
   }
@@ -142,6 +144,7 @@ configurations.configureEach {
 }
 
 dependencies {
+  coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
   // MainActivity retains the common runtime directly; keep this dependency explicit rather than
   // relying on :ui's implementation details.
   implementation(project(":client"))
@@ -163,9 +166,9 @@ dependencies {
   // real drawer (AppInfo + Backend-switch + Logs built-ins) + the redux DevTools
   // panel; release = the no-op facade (same API, zero overhead, no bubble). The
   // redux panel pulls redux-kotlin-devtools-inapp transitively (debug-only).
-  debugImplementation("com.sloopworks.debugdrawer:debugdrawer:0.1.0")
+  debugImplementation("com.sloopworks.debugdrawer:debugdrawer:0.1.1")
   debugImplementation("com.sloopworks.debugdrawer:debugdrawer-redux:0.1.0")
-  debugImplementation("com.sloopworks.debugdrawer:debugdrawer-swip:0.1.0")
+  debugImplementation("com.sloopworks.debugdrawer:debugdrawer-swip:0.1.1")
   releaseImplementation("com.sloopworks.debugdrawer:debugdrawer-noop:0.1.0")
 
   // The shell now wires the HTTP client explicitly (to inject the fake backend), so
@@ -192,7 +195,7 @@ dependencies {
   // RingDebugSink (SWIP inspector's capture sink) is referenced directly by the host glue
   // (SwipAnalyticsGlue/SwipInspectorGlue) — debugdrawer-swip depends on it as `implementation`
   // (intentionally not `api`), so androidApp needs its own direct debugImplementation too.
-  debugImplementation("works.sloop.swip:swip-debug:0.1.0")
+  debugImplementation("works.sloop.swip:swip-debug:0.1.1")
   // SWIP crash/error reporter (debug ONLY, ADR 0060). Pulls io.sentry:sentry-kotlin-multiplatform
   // + sentry-android transitively — release never references them.
   debugImplementation("works.sloop.swip:swip-sentry:0.1.0")

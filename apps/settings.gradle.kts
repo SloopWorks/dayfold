@@ -24,6 +24,11 @@ val shipyardPluginDir = file(
 )
 if (shipyardPluginDir.resolve("settings.gradle.kts").isFile) includeBuild(shipyardPluginDir)
 
+// Match the pinned DebugDrawer build. An explicit SDK checkout also enables
+// the SWIP adapter for offline cross-repo compatibility checks.
+val swipSourcePath = providers.gradleProperty("swipSourcePath").orNull
+swipSourcePath?.let { includeBuild(it) }
+
 val hasSloopworksPackagesCredential =
   !System.getenv("SLOOPWORKS_PACKAGES_TOKEN").isNullOrBlank() ||
     !providers.gradleProperty("gpr.token").orNull.isNullOrBlank()
@@ -63,7 +68,7 @@ includeBuild(debugDrawerBuild) {
     substitute(module("com.sloopworks.debugdrawer:debugdrawer")).using(project(":debugdrawer"))
     substitute(module("com.sloopworks.debugdrawer:debugdrawer-noop")).using(project(":debugdrawer-noop"))
     substitute(module("com.sloopworks.debugdrawer:debugdrawer-redux")).using(project(":debugdrawer-redux"))
-    if (hasSloopworksPackagesCredential) {
+    if (hasSloopworksPackagesCredential || swipSourcePath != null) {
       substitute(module("com.sloopworks.debugdrawer:debugdrawer-swip")).using(project(":debugdrawer-swip"))
     }
   }
