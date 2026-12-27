@@ -24,7 +24,7 @@ flowchart TB
         API["Content API\nTypeScript / Hono\napps/api"]
     end
 
-    Sentry["Sentry\n(3rd-party triage: 2 projects —\nAPI/Node + client/KMP)"]
+    Sentry["Sentry (API error triage)"]
 
     DB[("Postgres (Neon)\nfamilies/memberships · hubs/sections/blocks · cards\nop_log · sync cursors\nresource_visibility (per-hub role, ADR 0053)\ndevice_authorizations · invites · refresh_tokens")]
 
@@ -39,11 +39,9 @@ flowchart TB
     end
 
     subgraph Debug["Debug builds only — zero release footprint"]
-        Analytics["apps/swip-wiring + shared debugdrawer-swip artifact\nbug reporter (ADR 0054) · analytics (ADR 0055)\nlogging (ADR 0056) · inspector panel (ADR 0057)\ncrash/error reporting (ADR 0060)"]
-        PostHog["PostHog EU\n(3rd-party, count-only, never-identify)"]
-        Analytics -. "count-only events, no PII" .-> PostHog
-        Analytics -. "handled record()/wtf() + fatal crashes\n(joined on swip.fingerprint)" .-> Sentry
+        Analytics["apps/swip-wiring + debugdrawer-swip\nlocal count-only inspector · logging\nreviewed reports stay on device"]
     end
+    PostHog["PostHog EU (API)"]
 
     Shared["packages/schema + packages/linkrules\ncodegen'd content contract\n+ shared link/media vetting"]
 
@@ -87,9 +85,9 @@ by design (`adr/0007-prototype-scope.md`) and location data device-local
 | Android host | `apps/androidApp` | Thin Android app depending on `:ui`/`:client` | The dogfood install target; owns the manifest + calls into `:client`'s `androidMain` notification/geofence glue (`AndroidLocalNotifier`, `AndroidGeofenceController`, `AndroidExactNotificationScheduler`) |
 | iOS host | `apps/iosApp` | SwiftUI/xcodegen, embeds the `:ui` static framework | Notification parity with Android (ADR 0044 Phase B) via `:client`'s `iosMain` glue (`IosLocalNotifier`, `IosGeofenceController`, `IosExactNotificationScheduler`) over the same shared `commonMain` core |
 | Debug drawer | `third_party/debugdrawer` pinned to `SloopWorks/debugdrawer`: `debugdrawer`, `debugdrawer-noop`, `debugdrawer-redux`, `debugdrawer-swip` | Compose-MP composite build behind stable Maven coordinates | In-app devtools bubble/drawer (action log, redux state inspector); `-noop` is the release no-op while the real drawer and adapters are `debugImplementation`-only. `-swip` (ADR 0057) adds a live, mask-by-default analytics timeline panel fed by the SWIP capture engine's ring buffer. CI checks that release resolves only the no-op project and contains no real drawer/adapters in DEX |
-| SWIP wiring | `apps/swip-wiring` | KMP library consuming the published SWIP SDK (`works.sloop.swip:*`) | The SWIP privacy floor + the seam that keeps `:client` SWIP-free: the bug-reporter slice registry + `dayfoldSanitizer` (ADR 0054), the analytics mapper table (ADR 0055), and — debug-only Android — a real Sentry crash/error reporter replacing `NoOpErrors` (ADR 0060), plus the mandatory salted-PII leak test (`:swip-wiring:desktopTest`, a CI gate). Consumed `debugImplementation`-only by `:androidApp` (debug/internal builds) |
+| SWIP wiring | `apps/swip-wiring` | KMP library with generated local-only Dayfold types and SWIP core 0.1.12 | Debug-only count mappers, inspector, review lane, sanitizer and its synthetic leak test. The :client module remains SWIP-free. See [local diagnostics](../processes/swip-local-diagnostics.md). |
 | API error reporting | `apps/api/src/swip.ts` | `@sloopworks/swip-js` + `@sloopworks/swip-sentry`, always-on (not debug-gated) | Every thrown route error is recorded through the `SloopErrors` facade to **both** PostHog (owned stream) and Sentry (triage), joined on `swip.fingerprint`; deliberate 4xx responses are not reported. The response the client sees is unchanged — this is instrumentation only. Flush is awaited in a Hono `finally` (bounded 2s, never-rejecting) because Vercel freezes the container at response time (ADR 0059) |
-| Logging | `Log` front-door in `:client` (`com.sloopworks.dayfold.client.Log`, ADR 0056), bound to SWIP `SloopLogging` in `:androidApp`'s debug glue | `:client` = SWIP-free leveled facade; `swip-logging:0.1.1` debug-only | Leveled (debug/info/warn/error) engine milestone logging → console + devtools drawer, debug builds only; PII-scrubbed ahead of every writer, on-device only, zero swip bytes in release |
+| Logging | `Log` front-door in `:client` (`com.sloopworks.dayfold.client.Log`, ADR 0056), bound to SWIP `SloopLogging` in `:androidApp`'s debug glue | `:client` = SWIP-free leveled facade; `swip-logging:0.1.2` debug-only | Leveled (debug/info/warn/error) engine milestone logging → console + devtools drawer, debug builds only; PII-scrubbed ahead of every writer, on-device only, zero swip bytes in release |
 | Schema | `packages/schema` | `content.schema.json` → generated Zod (API) + Kotlin (`Content.kt`, shared by CLI/client) | The single content contract; CI fails if generated output is stale |
 | Shared Kotlin | `packages/linkrules` | Kotlin (`commonMain`, no platform deps) | Srcdir'd into both CLI and client so authoring and rendering never drift: phone/email linkification + URL/mailto vetting, the ULID minter (ADR 0038), and hardened image/icon/accent validation (ADR 0036, mirrored in `apps/api/src/media-validation.ts`) |
 
@@ -170,27 +168,16 @@ by design (`adr/0007-prototype-scope.md`) and location data device-local
    signs out and clears the cache; offline keeps the cached dashboard instead
    of an error). First launch after install, with nothing cached, is unchanged
    (network-gated). Warm start is unaffected (no splash, route already `Feed`).
-9. **Product analytics (ADR 0055, debug builds only).** A dispatched redux
-   action passes through a `:swip-wiring` mapper table (the tracking spec —
-   unmapped actions emit nothing), then `swipMiddleware` (composed into the
-   single debug-only `createAppStore(extraEnhancer)` slot alongside the ADR
-   0054 bug recorder), then the SWIP pipeline, to PostHog EU. Count-only
-   8-event slice 1, no PII, geoip disabled at the transport, analytics id
-   never linked to an account (`identify()` is never called). `:client`
-   imports no `works.sloop.swip`; the release APK carries zero analytics
-   bytes (inert `src/release` glue, same idiom as the bug recorder). Events
-   flush on backgrounding (not just the 30s/30-event timer) and persist to an
-   on-device SQLite durable queue (WAL) so a process kill mid-batch doesn't
-   strand them — resumes on next launch. A debug-only **inspector panel**
-   (ADR 0057, in the debug drawer) shows this pipeline's live send/drop
-   timeline, mask-by-default with tap-to-reveal.
-9. **Error reporting.** Unlike analytics, this runs in **production, always
-   on, both sides**. Any exception a route throws is reported by the API
-   (ADR 0059) to Sentry (triage) and the owned PostHog stream, joined on a
-   shared fingerprint, before the serverless function freezes. On dogfood
-   Android debug builds, the client mirrors this for crashes and handled
-   `record()`/`wtf()` calls through a separate Sentry KMP project (ADR 0060,
-   debug-only — the release build ships no Sentry keys or SWIP bytes).
+9. **Android debug diagnostics.** The eight count-only Redux mappers and
+   lifecycle screen events feed the in-memory SWIP inspector for the dev
+   app ID. Only anonymous-safe schemas can reach its event view. All consent
+   scopes are denied, so the pipeline drops events before queueing. The
+   debug build has no vendor configuration, persistent analytics queue,
+   background send or crash hook. The separate reviewed report lane stays
+   on-device. Release keeps the inert host and the no-op Drawer.
+10. **API errors.** The API reports thrown route errors through SWIP to
+    Sentry and PostHog, joined by fingerprint, before the serverless function
+    freezes. The Android debug `wtf()` probe exercises a local mode drop.
 
 ## Client runtime and effect ownership
 
@@ -252,10 +239,10 @@ visibility), `adr/0038`–`0042` (two-way member writes), `adr/0043`/`0044` (Now
 derived surfacing + background notifications), `adr/0045`/`0046` (Hub
 Timeline — authored + on-device-derived), `adr/0052` (DB-first cold-start
 route gate), `adr/0053` (per-hub participation roles), `adr/0055` (SWIP
-product analytics — debug-only, PostHog EU, count-only), `adr/0057` (SWIP
+proposed remote analytics, currently local only), `adr/0057` (SWIP
 debug inspector panel), `adr/0058` (client runtime and effect ownership),
 `adr/0059` (API error reporting — always-on, PostHog + Sentry), `adr/0060`
-(client crash/error reporting — debug-only, Sentry KMP + PostHog).
+(proposed client crash reporting, currently disabled). See INB-32.
 
 ## Deploy
 

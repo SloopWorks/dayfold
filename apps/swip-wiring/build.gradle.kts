@@ -6,6 +6,7 @@
 // classpath.
 plugins {
   kotlin("multiplatform")
+  kotlin("plugin.serialization")
   id("com.android.library") // AGP 9 requires it with androidTarget()
 }
 
@@ -21,8 +22,9 @@ kotlin {
         // 0.1.1 exposes okio + coroutines-core as `api` (their types leak through
         // ReportLane / ReduxTimelineRecorder ctors), so consumers no longer redeclare them.
         api("works.sloop.swip:swip-rk-recorder:0.1.1")
-        api("works.sloop.swip:swip-core:0.1.11")
-        api("works.sloop.swip:schema-dayfold:0.1.7")
+        // The combined schema-dayfold AAR also carries production keys (SWIP rule 33).
+        // Use the committed android-local export and the SDK-enforced LOCAL_ONLY mode.
+        api("works.sloop.swip:swip-core:0.1.12")
         api("works.sloop.swip:swip-lifecycle:0.1.0")
         api("works.sloop.swip:swip-rk:0.1.0")
         implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")

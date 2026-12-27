@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import com.sloopworks.debugdrawer.swip.SecureWindow
+import com.sloopworks.dayfold.swip.localInspectorAllowed
 import java.lang.ref.WeakReference
 import works.sloop.swip.ExperimentalSwipDebugApi
 import works.sloop.swip.debug.RingDebugSink
@@ -38,11 +39,9 @@ object SwipInspectorGlue {
     }
   }
 
-  // Install-gate (allowlist). src/debug already implies a debug build; this is the explicit,
-  // documented seam for a real channel signal.
-  // TODO: gate on channel ∈ {dev,ci} once a real channel signal exists — never a != prod
-  // blocklist (beta ships to real users).
-  private fun gateOpen(): Boolean = BuildConfig.DEBUG
+  private fun gateOpen(): Boolean = localInspectorAllowed(
+    BuildConfig.DEBUG, BuildConfig.BUILD_TYPE, BuildConfig.APPLICATION_ID,
+  )
 
   /** The gated capture sink, created once and shared with Swip.init. Null when gate closed. */
   fun debugSink(): RingDebugSink? {

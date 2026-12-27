@@ -68,7 +68,7 @@ prod/preview): `ENABLE_DEV_AUTH=1 DEV_AUTH_SECRET=… node src/server.ts`, then
 **The legacy `HOUSEHOLD_SECRET` still works on content routes until the S3 cutover.**
 Cloud/device (Pixel) hardcoding fully dies at **AUTH-S3** (CLI device grant).
 
-**Error reporting (SWIP → PostHog + Sentry, ADR 0058).** `npm ci` needs GitHub Packages
+**API error reporting (SWIP → PostHog + Sentry, ADR 0059).** `npm ci` needs GitHub Packages
 auth for `@sloopworks/swip-*`: `export NODE_AUTH_TOKEN=$(gh auth token)`. SWIP is OFF
 locally unless `SENTRY_NODE_EU_DSN` is set — `node src/server.ts` stays SWIP-free. To run
 it WITH reporting you must use the **bundled** server (SWIP ships TS sources and Node

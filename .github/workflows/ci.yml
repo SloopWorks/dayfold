@@ -228,7 +228,16 @@ jobs:
       # in release. The release check verifies both the resolved graph and final AAB DEX.
       - name: Build debug + release
         working-directory: apps
+        env:
+          # If vendor injection returns, even a configured host must fail the artifact gate.
+          POSTHOG_PROJECT_KEY: swip_synthetic_canary_key
+          POSTHOG_HOST: https://swip_synthetic_canary_host.invalid
+          SENTRY_KOTLIN_EU_DSN: swip_synthetic_canary_dsn
         run: ./gradlew --no-daemon :androidApp:assembleDebug :androidApp:bundleRelease
+      - name: SWIP debug and release privacy boundary
+        run: |
+          python3 scripts/test_swip_artifacts.py
+          python3 scripts/check_swip_artifacts.py
       - name: Shared debug drawer release boundary
         run: bash scripts/check-debugdrawer-release.sh
 

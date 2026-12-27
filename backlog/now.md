@@ -265,7 +265,14 @@ Residual decisions are tracked in `context/open-questions.md`
   Iteration 0) — full narrative + proposed default in
   `backlog/operator-inbox.md` **INB-33**, open, awaiting the operator.
 
-## Current state (as of 2026-09-01)
+## Current state
+
+### Android debug privacy boundary (2026-12-27)
+
+The [local SWIP inspector](../processes/swip-local-diagnostics.md) keeps count
+diagnostics in memory and denies remote delivery. The on-device report lane
+is unchanged. INB-32 still requires operator disposition of proposed ADRs
+0054–0057 and 0059–0060 before any change to that posture.
 
 ### Shipped — store-release scaffolding (ADR 0066), account deletion, native iOS sign-in (2026-09-03)
 

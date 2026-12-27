@@ -297,6 +297,17 @@ Each item: question, context link, **proposed default**, urgency.
   (updated this pass to reflect overdue status).
 
 - **INB-32 · 2026-07-13 · low · open — flip ADR 0054/0055/0056/0057 status text from "Proposed" to "Accepted"?**
+  **2026-12-27 operator decision still pending.** The previously merged
+  Android debug wiring used a production source and granted analytics and
+  errors based on the build variant. SWIP rule 33 requires physical separation.
+  [Current behavior](../processes/swip-local-diagnostics.md) keeps the
+  inspector local and disables automatic vendor delivery. Treat the July
+  status below as historical. Keep all six ADRs Proposed pending your decision.
+  Reopening remote Android collection needs a separate nonproduction source
+  and destination, documented cohort and consent, prior-queue isolation,
+  and artifact and synthetic delivery evidence. Approving historical text
+  alone does not enable the transport. API behavior remains separate.
+
   Found during a repo-maintenance pass (code-dedup/docs/CI/values audit): ADR 0054 (SWIP bug
   reporter), 0055 (SWIP analytics), 0056 (SloopLogging), and 0057 (SWIP debug inspector) are all
   still headed **"Proposed ... (accept on merge)"** in their own files and in
