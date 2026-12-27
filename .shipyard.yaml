@@ -5,7 +5,17 @@
 
 context_budget_tokens: 24000
 
+verify:
+  default: full
+  resource_telemetry: false
+  suites:
+    full:
+      command: "bash scripts/check-expect-actual.sh && bash scripts/check-no-direct-console.sh && cd apps && ./gradlew :client:verifyCommonMainContentDbMigration :client:desktopTest :ui:desktopTest :swip-wiring:desktopTest :androidApp:testDebugUnitTest"
+      kind: integration
+      timeout_seconds: 2400
+
 doc_dirs:
+  .agents/roles: agent
   specs: spec
   adr: adr
   processes: prompt          # agent dev-loop/process docs render whole, never truncated
@@ -14,16 +24,17 @@ doc_dirs:
   context: spec              # G1 workaround (see header)
   docs/superpowers/specs: spec
 
+# Shipyard prepends "DO NOT" to each legacy entry. Keep each action prohibitive.
 constraints:
-  - "Dayfold is ADR-governed: adr/ decisions are immutable; scope/pricing/legal/child-data/external-action changes are operator-gated (CLAUDE.md hard guardrails). Never widen scope beyond the WI."
-  - "Server is content-blind (ADR 0015/0017): no server-side parsing of family content; intelligence is author-side, safety render-side."
-  - "Calendar data is device-local only (ADR 0063): raw calendar events, identifiers, account names, fingerprints, selections, and match decisions must NEVER enter sync payloads, server APIs, logs, analytics, bug reports, or crash/error payloads. Tests must prove this for any calendar-touching change."
-  - "Build/test (fixed toolchain — do not re-derive): JDK17 via JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home; from apps/ run `./gradlew :client:desktopTest` (logic) and `./gradlew :ui:desktopTest` (Compose+snapshots). Kotlin 2.3.20, Gradle 9.4.1, redux-kotlin 1.0.0-alpha05. Read processes/agent-dev-loop.md before touching apps/client, apps/ui, apps/androidApp, or iOS."
-  - "redux-kotlin rules: one SelectorStore per Compose root via rememberSelectorStore(rawStore); use store.selectorState{}/fieldState(); never escape to raw StableStore.value; keyed selector overload for projections capturing changing Compose values; Compose hosts pass DayfoldCommandPort."
-  - "State changes flow through actions+reducers in :client commonMain; engines (NowEngine/SyncEngine/HubEngine pattern) own effects (ADR 0058 effect-ownership); UI dispatches, never mutates."
-  - "Testing bar: TDD for reducers/engines/matching logic in :client desktopTest; snapshot scenes for new UI surfaces (SnapshotScenes.kt + goldens, re-record macos AND linux sets); do NOT over-test — no tests for trivial passthroughs, no UI tests duplicating snapshot coverage. JUnit gotcha: `runBlocking<Unit>` or the test silently doesn't run; verify test COUNTS, not just BUILD SUCCESSFUL."
-  - "Git: branch from latest origin/main; never work on main. Verify claims with command output before reporting done."
-  - "Kids: adults-only accounts (COPPA guardrail); children appear only as subjects in parents' data."
+  - "edit an accepted ADR. Supersede it with a new decision. Stay within the work item and obtain operator approval for scope, pricing, legal terms, child data handling or external actions under CLAUDE.md."
+  - "parse family content on the server. Preserve content blindness under ADRs 0015 and 0017, author-side intelligence and render-side safety."
+  - "send calendar events, identifiers, account names, fingerprints, selections or match decisions off device or include them in sync payloads, APIs, logs, analytics, reports, crash or error data. Require isolation tests for calendar changes under ADR 0063."
+  - "change apps/client, apps/ui, apps/androidApp or iOS without reading processes/agent-dev-loop.md, or substitute an unverified toolchain. Use JDK 17 with the pinned Gradle wrapper, Kotlin 2.3.20 and redux-kotlin 1.0.0-alpha05. Run :client:desktopTest and :ui:desktopTest from apps/ for logic and snapshot coverage."
+  - "create multiple SelectorStores per Compose root, escape to StableStore.value or capture changing values with an unkeyed selector. Use rememberSelectorStore(rawStore), store.selectorState or fieldState, keyed projections and DayfoldCommandPort."
+  - "mutate state from UI or move effects out of engines. Dispatch actions to commonMain :client reducers and keep NowEngine, SyncEngine and HubEngine effect ownership under ADR 0058."
+  - "skip test-first reducer, engine or matching coverage, accept silent zero-test runs or add redundant passthrough or UI tests duplicating snapshots. Use runBlocking<Unit> and verify executed counts. New surfaces require SnapshotScenes.kt and reviewed macOS and Linux goldens."
+  - "work on main, branch from a stale origin/main or claim completion without command evidence."
+  - "create accounts for children. Accounts are adults-only. Children appear solely as subjects in their parents' data."
 
 protected_paths:
   - "adr/*"

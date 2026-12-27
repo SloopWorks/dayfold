@@ -101,12 +101,7 @@ android {
       // Shipyard Deploy: distinct dev application id + shared dev signer.
       applicationIdSuffix = ".dev"
       if (hasShipyardSigning) signingConfig = signingConfigs.getByName("shipyardDev")
-      // SWIP analytics (debug-only — never on the release classpath/APK).
-      buildConfigField("String", "POSTHOG_PROJECT_KEY", "\"${System.getenv("POSTHOG_PROJECT_KEY") ?: ""}\"")
-      buildConfigField("String", "POSTHOG_HOST", "\"${System.getenv("POSTHOG_HOST") ?: "https://eu.i.posthog.com"}\"")
-      // The KMP Sentry project's DSN (ADR 0060). Injected from Infisical at build; empty ⇒
-      // crash reporting stays OFF so a no-Infisical debug build still runs. NEVER a literal.
-      buildConfigField("String", "SENTRY_KOTLIN_EU_DSN", "\"${System.getenv("SENTRY_KOTLIN_EU_DSN") ?: ""}\"")
+      // Local diagnostics never receive vendor keys or endpoints, even on a configured host.
     }
     getByName("release") {
       // Sign only when the keystore env is present (CI); unsigned otherwise so local
@@ -121,6 +116,8 @@ android {
 
   buildFeatures { compose = true; buildConfig = true }
   compileOptions {
+    // SWIP core 0.1.12 declares this in its Android AAR metadata.
+    isCoreLibraryDesugaringEnabled = true
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
   }
@@ -142,6 +139,7 @@ configurations.configureEach {
 }
 
 dependencies {
+  coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
   // MainActivity retains the common runtime directly; keep this dependency explicit rather than
   // relying on :ui's implementation details.
   implementation(project(":client"))
@@ -163,9 +161,9 @@ dependencies {
   // real drawer (AppInfo + Backend-switch + Logs built-ins) + the redux DevTools
   // panel; release = the no-op facade (same API, zero overhead, no bubble). The
   // redux panel pulls redux-kotlin-devtools-inapp transitively (debug-only).
-  debugImplementation("com.sloopworks.debugdrawer:debugdrawer:0.1.0")
+  debugImplementation("com.sloopworks.debugdrawer:debugdrawer:0.1.1")
   debugImplementation("com.sloopworks.debugdrawer:debugdrawer-redux:0.1.0")
-  debugImplementation("com.sloopworks.debugdrawer:debugdrawer-swip:0.1.0")
+  debugImplementation("com.sloopworks.debugdrawer:debugdrawer-swip:0.1.1")
   releaseImplementation("com.sloopworks.debugdrawer:debugdrawer-noop:0.1.0")
 
   // The shell now wires the HTTP client explicitly (to inject the fake backend), so
@@ -186,16 +184,10 @@ dependencies {
   debugImplementation("works.sloop.swip:swip-rk-recorder:0.1.1")
   debugImplementation("works.sloop.swip:swip-bugreport-ui:0.1.1")
   debugImplementation("works.sloop.swip:swip-logging:0.1.2")
-  // ProcessLifecycleOwner for the SWIP background-flush hook. swip-lifecycle depends on it
-  // but as `implementation`, so it isn't on our compile classpath — declare it explicitly.
-  debugImplementation("androidx.lifecycle:lifecycle-process:2.9.4")
   // RingDebugSink (SWIP inspector's capture sink) is referenced directly by the host glue
   // (SwipAnalyticsGlue/SwipInspectorGlue) — debugdrawer-swip depends on it as `implementation`
   // (intentionally not `api`), so androidApp needs its own direct debugImplementation too.
-  debugImplementation("works.sloop.swip:swip-debug:0.1.0")
-  // SWIP crash/error reporter (debug ONLY, ADR 0060). Pulls io.sentry:sentry-kotlin-multiplatform
-  // + sentry-android transitively — release never references them.
-  debugImplementation("works.sloop.swip:swip-sentry:0.1.0")
+  debugImplementation("works.sloop.swip:swip-debug:0.1.1")
   // 0.1.1 fixes: window insets on the reporter chrome, and okio/coroutines-core are
   // now `api` (their types leak through ReportLane / ReduxTimelineRecorder ctors), so
   // no consumer-side redeclaration is needed.

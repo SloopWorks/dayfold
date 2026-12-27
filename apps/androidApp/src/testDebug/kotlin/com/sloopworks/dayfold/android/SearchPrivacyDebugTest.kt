@@ -4,6 +4,7 @@ import com.sloopworks.dayfold.client.AppState
 import com.sloopworks.dayfold.client.NavigationState
 import com.sloopworks.dayfold.client.Route
 import com.sloopworks.dayfold.client.SearchOrigin
+import com.sloopworks.dayfold.swip.diagnosticRouteName
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -17,13 +18,13 @@ class SearchPrivacyDebugTest {
 
   @Test fun `local Search reuses its origin for screen-view analytics`() {
     assertTrue(
-      analyticsRouteName(AppState(navigation = NavigationState(
+      diagnosticRouteName(AppState(navigation = NavigationState(
         route = Route.Search,
         searchOrigin = SearchOrigin.NOW,
       ))) == Route.Feed.name,
     )
     assertTrue(
-      analyticsRouteName(AppState(navigation = NavigationState(
+      diagnosticRouteName(AppState(navigation = NavigationState(
         route = Route.Search,
         searchOrigin = SearchOrigin.HUBS,
       ))) == Route.Hubs.name,

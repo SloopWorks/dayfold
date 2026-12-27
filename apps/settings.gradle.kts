@@ -8,7 +8,6 @@ pluginManagement {
     google()
     mavenCentral()
     gradlePluginPortal()
-    maven("https://maven.pkg.jetbrains.space/public/p/compose/dev")
   }
 }
 
@@ -24,24 +23,25 @@ val shipyardPluginDir = file(
 )
 if (shipyardPluginDir.resolve("settings.gradle.kts").isFile) includeBuild(shipyardPluginDir)
 
-val hasSloopworksPackagesCredential =
-  !System.getenv("SLOOPWORKS_PACKAGES_TOKEN").isNullOrBlank() ||
-    !providers.gradleProperty("gpr.token").orNull.isNullOrBlank()
+// Match the pinned DebugDrawer build. An explicit SDK checkout also enables
+// the SWIP adapter for offline cross-repo compatibility checks.
+val swipSourcePath = providers.gradleProperty("swipSourcePath").orNull
+swipSourcePath?.let { includeBuild(it) }
 
 dependencyResolutionManagement {
   repositories {
     google()
     mavenCentral()
-    maven("https://maven.pkg.jetbrains.space/public/p/compose/dev")
     // SWIP and SloopWorks design tokens (private GitHub Packages).
     // Local dev: gpr.user/gpr.token in ~/.gradle/gradle.properties (read:packages PAT).
     // CI: SLOOPWORKS_PACKAGES_TOKEN secret.
-    listOf(
-      "https://maven.pkg.github.com/SloopWorks/swip",
-      "https://maven.pkg.github.com/SloopWorks/sloopworks-ui",
-    ).forEach { pkgUrl ->
+    mapOf(
+      "https://maven.pkg.github.com/SloopWorks/swip" to "works.sloop.swip",
+      "https://maven.pkg.github.com/SloopWorks/sloopworks-ui" to "com.sloopworks.ui",
+    ).forEach { (pkgUrl, publishedGroup) ->
       maven {
         url = uri(pkgUrl)
+        content { includeGroup(publishedGroup) }
         credentials {
           username = System.getenv("GITHUB_ACTOR") ?: providers.gradleProperty("gpr.user").orNull ?: ""
           password = System.getenv("SLOOPWORKS_PACKAGES_TOKEN") ?: providers.gradleProperty("gpr.token").orNull ?: ""
@@ -63,8 +63,6 @@ includeBuild(debugDrawerBuild) {
     substitute(module("com.sloopworks.debugdrawer:debugdrawer")).using(project(":debugdrawer"))
     substitute(module("com.sloopworks.debugdrawer:debugdrawer-noop")).using(project(":debugdrawer-noop"))
     substitute(module("com.sloopworks.debugdrawer:debugdrawer-redux")).using(project(":debugdrawer-redux"))
-    if (hasSloopworksPackagesCredential) {
-      substitute(module("com.sloopworks.debugdrawer:debugdrawer-swip")).using(project(":debugdrawer-swip"))
-    }
+    substitute(module("com.sloopworks.debugdrawer:debugdrawer-swip")).using(project(":debugdrawer-swip"))
   }
 }

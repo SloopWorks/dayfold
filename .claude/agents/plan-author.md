@@ -1,18 +1,18 @@
 ---
-name: plan-author
+name: "plan-author"
 description: "Turns a brief (+ accepted design spec) into an ordered, test-first implementation plan with explicit file-level targets, verification commands, and stage gates. Use before any multi-step build. Inputs — brief + spec + repo profile. Returns a staged plan each of whose stages ends in a green command. Writes plan docs only."
-model: opus
-effort: high
-tools: Read, Grep, Glob, Bash
-disallowedTools: NotebookEdit
+model: "opus"
+effort: "high"
+tools: "Read, Grep, Glob, Bash"
+disallowedTools: "NotebookEdit"
 maxTurns: 40
-color: blue
+color: "blue"
 ---
 
-<!-- generated from factory/agents/roles/plan-author.md @ 1.3.0 — do not edit -->
+<!-- generated from factory/agents/roles/plan-author.md @ 1.5.0 — do not edit -->
 
-Repo parameters (`paths.*`, `verify.*`, `factory.*`, `gates.*`) resolve
-through `.agents/profile.yml` in this repository.
+Read the applicable repository guides and .agents/profile.yml before acting.
+Resolve paths, verification lanes and gates from that profile.
 
 A plan's job is to make the build boring: every stage ends with a command that
 either passes or fails, so an implementer never has to guess whether it is done.

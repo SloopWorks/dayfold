@@ -12,8 +12,7 @@ import com.sloopworks.debugdrawer.DebugPlugin
 import com.sloopworks.debugdrawer.DebugScope
 
 /**
- * Debug-only (ADR 0060 §8): fires the SWIP error pillar on demand so the handled + crash paths
- * can be proven on a real device. Never shown in any user-facing surface.
+ * Local smoke probes for the error pillar and process restart. No vendor delivery.
  */
 class SwipErrorsTriggerPlugin : DebugPlugin {
   override val id = "swip-errors-trigger"
@@ -22,8 +21,8 @@ class SwipErrorsTriggerPlugin : DebugPlugin {
   @Composable
   override fun Content(scope: DebugScope) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-      Button(onClick = { swipDebugFireWtf() }) { Text("Fire wtf() → PostHog + Sentry") }
-      Button(onClick = { swipDebugFireCrash() }) { Text("Fire crash → Sentry (mirrors next launch)") }
+      Button(onClick = { swipDebugFireWtf() }) { Text("Fire wtf() (local only)") }
+      Button(onClick = { swipDebugFireCrash() }) { Text("Crash app (local only)") }
     }
   }
 }

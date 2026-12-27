@@ -31,6 +31,7 @@ here turns out to be general, move it to the hub rather than keeping two copies.
 | any commonMain `expect` | `bash scripts/check-expect-actual.sh` (repo root) |
 | any client Kotlin | `bash scripts/check-no-direct-console.sh` |
 | `apps/androidApp/**` or shared code it uses | `./gradlew :androidApp:assembleDebug` (CI also runs `:androidApp:bundleRelease`) |
+| Android debug SWIP or Drawer wiring | Build both archives as above, then from the repo root run `python3 scripts/test_swip_artifacts.py && python3 scripts/check_swip_artifacts.py && bash scripts/check-debugdrawer-release.sh`. See [local diagnostics](swip-local-diagnostics.md). |
 | shared code with iOS `actual`s, `apps/iosApp` | `./gradlew :ui:compileKotlinIosArm64` — macOS + Xcode only; elsewhere report `UNVERIFIED (iOS needs macOS)` |
 | `apps/api/**`, `packages/**`, `specs/domain-model/schemas` | the API lane in §2 |
 

@@ -10,7 +10,7 @@ import com.sloopworks.debugdrawer.swip.SwipInspectorPlugin
 fun debugDrawerPlugins(activity: ComponentActivity): List<DebugPlugin> = buildList {
   add(ReduxDevToolsDebugPlugin())
   SwipInspectorGlue.debugSink()?.let { sink ->
-    add(SwipInspectorPlugin(sink.entries, SwipInspectorGlue.secureWindow(activity)))
+    add(SwipInspectorPlugin(sink.entries, SwipInspectorGlue.secureWindow(activity), showIdentifiers = false))
   }
   add(SwipErrorsTriggerPlugin())
 }

@@ -12,8 +12,8 @@ harnesses: [claude, codex, grok]
 claude:
   model: opus
   effort: high
-  tools: Read, Grep, Glob, Bash
-  disallowedTools: Edit, Write, NotebookEdit
+  tools: Read, Grep, Glob
+  disallowedTools: Bash, Edit, Write, NotebookEdit
   maxTurns: 40
   color: purple
 ---
@@ -29,7 +29,9 @@ state binding that feeds them.
 
 ## Authority
 
-Read-only on source. You may run snapshot/semantics commands from `verify.*`.
+Read-only. Inspect screenshots and semantics supplied by the verifier. Ask the
+executor for missing captures. Device and build commands below describe the
+evidence to request. Do not install builds, interact with devices or edit goldens.
 
 ## Inputs
 
@@ -66,10 +68,24 @@ config, and the ADRs the repo names for navigation/motion/a11y.
 
 ## Evidence tiers (cheapest first; stop when sufficient)
 
-1. Semantics/text dump of the changed scene (`verify.ui_snapshot` with
-   semantics) — catches most a11y and state bugs with no image.
-2. Rendered snapshot image for the scene + preset, both themes.
-3. Full golden run only if you suspect broad drift.
+1. Device-free component tree:
+   `android preview list --format=json` to find the preview, then
+   `android preview render --fqn=<preview> --component-tree --no-image -o <dir>`.
+   The JSON carries bounds, component names, source locations, semantics,
+   parameters and modifiers — enough to grade target sizes, contentDescription,
+   focus order, modifier order and token use without a device, an IDE, or an
+   image. Start here.
+2. Semantics/text dump of the changed scene (`verify.ui_snapshot` with
+   semantics), or `android layout --pretty` (`--full` for hidden and
+   non-interactive nodes) against a running build.
+3. Rendered image: `android preview render --fqn=<preview> -o <dir>` for both
+   themes, or the repo's snapshot scene, or `android screen capture -o` on a
+   device. Look at the PNG.
+4. Full golden run only if you suspect broad drift.
+
+Drive the UI with `android input tap/text/swipe/scroll` using `id=` or `desc=`
+selectors plus `--match=single`, never `adb shell input` coordinates — a
+coordinate tap in a review trace is not reproducible evidence.
 
 ## Output contract
 

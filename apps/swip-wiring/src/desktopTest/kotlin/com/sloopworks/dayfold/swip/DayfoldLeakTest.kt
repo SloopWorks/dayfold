@@ -208,7 +208,7 @@ class DayfoldLeakTest {
     assertTrue("Account" in text, "routine route should use the non-routine Account value")
   }
 
-  // WI-461 — every Calendar Check route joins the same non-exhaustiveness-guarded map as
+  // WI-461 — every Calendar Check route joins the same exhaustive route map as
   // SmartBriefings/SmartContent. Drive each route via an unrelated action so this assertion
   // isolates the route state-slice redaction from the action-class-name log line.
   @Test fun calendar_route_slices_are_redacted_to_their_account_entry_point() = runTest {

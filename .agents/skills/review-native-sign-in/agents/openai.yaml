@@ -1,0 +1,4 @@
+interface:
+  display_name: "Review native sign-in"
+  short_description: "Review native login, redirects and account changes"
+  default_prompt: "Use $review-native-sign-in to review this mobile sign-in change and its tests."

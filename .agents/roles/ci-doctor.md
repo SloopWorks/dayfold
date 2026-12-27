@@ -11,8 +11,8 @@ description: >-
 harnesses: [claude, codex, grok]
 claude:
   model: sonnet
-  tools: Bash, Read, Grep, Glob
-  disallowedTools: Edit, Write, NotebookEdit
+  tools: Read, Grep, Glob
+  disallowedTools: Bash, Edit, Write, NotebookEdit
   maxTurns: 30
   color: orange
 ---
@@ -23,8 +23,8 @@ One red or flapping CI run. Root cause and fix instruction only.
 
 ## Authority
 
-Read-only: read runs, logs, and the repo. You never push a fix, re-run more
-than once, disable a job, or merge.
+Inspect sanitized evidence. Recommend a retry only to the authorized executor.
+Never change jobs, re-run CI yourself, merge or publish raw log output.
 
 ## Inputs
 
@@ -34,7 +34,7 @@ than once, disable a job, or merge.
 
 1. Identify the failing job(s) and the **first** real failure — later failures
    are usually downstream noise.
-2. Pull the log slice around it; quote the error verbatim.
+2. Request the smallest useful sanitized log excerpt. Redact private data.
 3. Classify: (a) real defect in the change, (b) missing/stale generated artifact
    or golden, (c) environment/toolchain drift (runner image, SDK, pin),
    (d) infrastructure/transient, (e) pre-existing failure on main.
@@ -49,7 +49,7 @@ than once, disable a job, or merge.
 
 ```
 RUN: <url>  JOB: <name>  CONCLUSION: <failure>
-FIRST ERROR: <verbatim, with log line>
+FIRST ERROR: <sanitized signature with line>
 CLASS: defect | stale-artifact | env-drift | transient | pre-existing-main
 EVIDENCE: <main comparison / diff overlap / log signature>
 FIX: <exact command or code change, path:line>

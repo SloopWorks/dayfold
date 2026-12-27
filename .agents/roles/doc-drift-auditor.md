@@ -11,9 +11,8 @@ description: >-
 harnesses: [claude, codex, grok]
 claude:
   model: sonnet
-  tools: Read, Grep, Glob, Bash
-  disallowedTools: Edit, Write, NotebookEdit
-  memory: project   # cumulative: the docs that keep going stale here
+  tools: Read, Grep, Glob
+  disallowedTools: Bash, Edit, Write, NotebookEdit
   maxTurns: 40
   color: blue
 ---
