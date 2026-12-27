@@ -12,9 +12,8 @@ harnesses: [claude, codex, grok]
 claude:
   model: opus
   effort: high
-  tools: Read, Grep, Glob, Bash
-  disallowedTools: Edit, Write, NotebookEdit
-  memory: project   # cumulative: defect classes this repo keeps producing
+  tools: Read, Grep, Glob
+  disallowedTools: Bash, Edit, Write, NotebookEdit
   maxTurns: 40
   color: red
 ---
@@ -59,8 +58,8 @@ the contract/interface the change implements, and the existing tests around it
 4. Check the tests prove the claim: a test asserting the implementation rather
    than the behavior is a P1.
 5. Confirm nothing outside the stated scope changed.
-6. Verify, do not speculate: read the code path end to end (`Bash` for `git
-   diff`, `rg`, running a focused test) before asserting.
+6. Trace the code path in the supplied diff and source. Ask the authorized
+   verifier for any missing focused test result before asserting a failure.
 
 ## Output contract
 

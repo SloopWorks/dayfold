@@ -12,7 +12,7 @@ harnesses: [claude, codex, grok]
 claude:
   model: sonnet
   tools: WebSearch, WebFetch, Read, Grep, Glob
-  disallowedTools: Edit, Write, NotebookEdit
+  disallowedTools: Bash, Edit, Write, NotebookEdit
   maxTurns: 40
   color: blue
 ---

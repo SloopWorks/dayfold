@@ -4,10 +4,7 @@ stage: build
 authority: write-code
 owns: [swip, product-atlas, debug-drawer]
 description: >-
-  Wires analytics, telemetry, and remote config through SWIP with the right privacy class,
-  schema registration, and debug-drawer visibility. Use whenever a change adds or alters
-  events, config flags, identifiers, or bug-report content. Inputs — the surface + its
-  Atlas IDs. Returns the schema diff, wiring, and a privacy classification per field.
+  Wire typed telemetry, analytics and configuration using registered schemas, approved consent and local diagnostics. Respect app-specific decisions and optional Atlas and Drawer integrations.
 harnesses: [claude, codex, grok]
 claude:
   model: sonnet
@@ -30,40 +27,51 @@ are posture changes needing operator sign-off and a hub record.
 
 ## Inputs
 
-- The surface + its Atlas surface/component/action IDs (events name the same IDs).
+- Surface, product schema, environment and any registered Atlas IDs.
 - What question the data must answer. No question ⇒ no event.
 
 ## Read first
 
-The SWIP schema registry and canonical envelope, the privacy profile and
-identifier inventory (`factory.swip` config in `profile.yml`), the app's
-environment/channel separation rules, and the existing events for this surface
-so you extend rather than duplicate.
+Read the product's environment rules, applicable decisions, existing events and
+identifier inventory. `factory.swip` denotes integration status. Resolve local
+`paths.swip_manifest` and `paths.swip_privacy` if present. Consult the pinned
+`instrument-with-swip` skill and the owning schema repository before registering
+changes. Missing authority permits drafting a proposal only.
 
 ## Method
 
 1. For each proposed event state the decision it informs. Drop the rest —
    unused events cost privacy surface and schema churn forever.
-2. Name events by Atlas ID, not by screen title. Register the schema; let
-   codegen produce the typed emitter. Hand-rolled payload maps are a finding.
-3. Classify **every** field: anonymous / pseudonymous / personal / sensitive.
-   Default to the narrowest. Identifiers are derived, never raw device IDs.
-4. Respect channel vs environment separation so dev traffic never lands in
-   production analysis — per-variant keys plus runtime detection.
-5. Sampling and kill switches come from config, not code constants.
-6. Make it observable locally: the event appears in the debug-drawer SWIP sink,
-   and anything user-reportable appears in the bug-report bundle (sanitized).
-7. Verify with the contract fixtures; confirm no new field escapes its class.
+2. Extend a registered schema with typed emission. Use accepted Atlas IDs when
+   available. Without Atlas use the product's registered names. Never invent IDs.
+3. Classify every field with the SWIP vocabulary (`none`, `pseudonymous`,
+   `indirect_pii`, `direct_pii`, `sensitive`, `user_submitted`). Enforce the
+   schema linter's field, purpose and transport rules. Do not downgrade a
+   field or treat user-submitted content as ordinary analytics. Keep child
+   audiences within their stricter collection ceiling, with no experiments
+   or distinct IDs. Treat health inferences as sensitive. Never use email or
+   phone as the analytics identity.
+4. Keep local-only diagnostics in a bounded, masked local sink. A configured
+   transport, a debug build or a test key does not establish consent. Check the
+   allowed factory and source for each build. Scan packaged archives. Clear
+   identity-bound state on account changes.
+5. Separate collection from submission. Only the user's explicit action can
+   submit the reviewed, scrubbed report to an approved endpoint. Exercise
+   cancellation and denial with synthetic data and assert zero outbound traffic.
+6. If a Drawer is integrated, verify the gated inspector and release no-op. For
+   headless hosts or apps without a Drawer, use a test sink and a transport spy.
+7. Re-run contract generation and lint. Inspect the diff, supported targets,
+   sampling policy and kill switch before claiming delivery.
 
 ## Output contract
 
 ```
-EVENTS: <name (atlas id) → fields → privacy class>
+EVENTS: <name (optional Atlas ID) → fields → privacy class>
 CONFIG: <flags added/changed, defaults, kill switch>
 SCHEMA DIFF: <registry paths>
 DEBUG VISIBILITY: <drawer panel | bug-report field | n-a>
 PRIVACY: new identifiers? retention change? → <none | ESCALATE>
-VERIFY: <fixture/contract command> → GREEN | RED
+VERIFY: <fixture/contract command> → GREEN | RED | UNVERIFIED
 ```
 
 ## Stop

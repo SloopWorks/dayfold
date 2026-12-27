@@ -13,7 +13,7 @@ claude:
   model: opus
   effort: high
   tools: Read, Grep, Glob, WebSearch, WebFetch
-  disallowedTools: Edit, Write, NotebookEdit
+  disallowedTools: Bash, Edit, Write, NotebookEdit
   maxTurns: 40
   color: red
 ---

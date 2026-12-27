@@ -233,7 +233,7 @@ jobs:
           POSTHOG_PROJECT_KEY: swip_synthetic_canary_key
           POSTHOG_HOST: https://swip_synthetic_canary_host.invalid
           SENTRY_KOTLIN_EU_DSN: swip_synthetic_canary_dsn
-        run: ./gradlew --no-daemon :androidApp:assembleDebug :androidApp:bundleRelease
+        run: ./gradlew --no-daemon :androidApp:testDebugUnitTest :androidApp:assembleDebug :androidApp:bundleRelease
       - name: SWIP debug and release privacy boundary
         run: |
           python3 scripts/test_swip_artifacts.py

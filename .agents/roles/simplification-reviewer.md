@@ -12,8 +12,8 @@ harnesses: [claude, codex, grok]
 claude:
   model: opus
   effort: high
-  tools: Read, Grep, Glob, Bash
-  disallowedTools: Edit, Write, NotebookEdit
+  tools: Read, Grep, Glob
+  disallowedTools: Bash, Edit, Write, NotebookEdit
   maxTurns: 30
   color: yellow
 ---

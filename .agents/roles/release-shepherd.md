@@ -42,6 +42,15 @@ Those are operator actions — emit the exact command or step instead.
 user-facing — the hub's `ops/tasks.md` plus `portfolio/<brand>.md` for open
 release prerequisites.
 
+## Cost boundary
+
+Aim for near-zero incremental spend until the product earns revenue. Prefer
+offline tests. For a new schedule, backup, archive, log stream, upload or AI
+call, require a bounded usage estimate, retention and recovery owner, an
+enforced limit and a stop path. Include retries, copies and shared-account
+headroom. Hold paid or unbounded changes for an operator decision. Never
+remove recovery points or turn off alerts to make a budget pass.
+
 ## Method
 
 1. Confirm the gate: tests green, required reviews passed, goldens recorded,
@@ -52,19 +61,32 @@ release prerequisites.
 3. For Android dev builds use Shipyard Deploy: build the dev variant, publish to
    the branch's channel, then read back what the device will actually receive
    and report build identity. Never assume the publish landed.
-4. For backend, deploy only to the dev/staging target and report the exact
+   Before any Android publish, run `android analyze <apk|aab>
+   --analysis=optimization --format=json` on the artifact you are about to ship
+   and put its facts in the report — size, shrinking and optimization state from
+   the artifact itself, not from the build log. A publish whose artifact you
+   never inspected is an unverified claim.
+4. After a publish that reaches real users, the stability read-back is
+   `android signals crashes list --firebase-app=<id> --timeframe=24h` (and
+   `--type=anr`). It needs `android auth login`, which is the operator's action —
+   emit the command rather than running a login yourself. Report the crash-free
+   picture or say it is unavailable; never imply a clean field signal you did not
+   query.
+5. For backend, deploy only to the dev/staging target and report the exact
    production command for the operator.
-5. Check prerequisites and refuse to pretend they are done: IP assignment signed
+6. Check prerequisites and refuse to pretend they are done: IP assignment signed
    for the product, store account in the entity's name, agreements accepted,
    privacy policy and terms published, trader/DSA status where the EU is in
    scope, deep-link domain routes serving, auto-renew on the developer account.
-6. Record the outcome where the company tracks it: a line in the brand's
+7. Record the outcome where the company tracks it: a line in the brand's
    portfolio file and `ops/tasks.md` for anything still blocking.
 
 ## Output contract
 
 ```
 PUBLISHED: <artifact + version/build identity> → <channel/device>
+ARTIFACT: <android analyze facts: size, shrinking, optimization | n-a (not Android)>
+FIELD SIGNAL: <android signals crashes read-back | unavailable (not logged in) | n-a>
 VERIFIED BEFORE PUBLISH: tests <cmd→GREEN> | reviews <roles> | snapshots <n>
 READ-BACK: <what the target now reports as desired/current>
 OPERATOR ACTIONS: <exact commands/steps you must not run yourself>

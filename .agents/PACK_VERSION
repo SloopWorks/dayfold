@@ -1,5 +1,4 @@
-1.3.0
+1.5.0
 kind: app
-roles: brief-shaper, design-director, plan-author, kmp-implementer, swip-instrumenter, adversarial-reviewer, compose-ui-reviewer, kmp-verifier, privacy-security-reviewer, simplification-reviewer, ci-doctor, doc-drift-auditor, release-shepherd, api-verifier, research-verifier, viability-skeptic
-source: 8a5047c
-installed: 2026-10-21
+roles: brief-shaper, design-director, plan-author, kmp-implementer, swip-instrumenter, adversarial-reviewer, compose-ui-reviewer, kmp-verifier, privacy-security-reviewer, simplification-reviewer, ci-doctor, doc-drift-auditor, release-shepherd, api-verifier, research-verifier, viability-skeptic, platform-integration-reviewer, mobile-auth-reviewer
+source: sha256:55e48b5ab2a520f585913776e8eba2ec1c41379f26146b3b40a8631e7dfdb47e

@@ -1,5 +1,5 @@
 # .agents/profile.yml — Dayfold (KMP/Compose-MP client + TS API).
-# The ONE file this repo owns. Roles resolve paths/commands through these keys.
+# The project-owned profile. Roles resolve paths/commands through these keys.
 # CLAUDE.md outranks every role contract; its hard guardrails are operator-gated.
 
 repo:
@@ -22,12 +22,15 @@ paths:
   dev_loop: processes/agent-dev-loop.md        # canonical toolchain + per-area lanes
   review_contract: processes/repo-review-contract.md   # repo traps, lane map, known-failure catalog
   subagent_roster: processes/subagents.md
+  swip_privacy: processes/swip-local-diagnostics.md
 
 verify:                      # canonical copies live in processes/agent-dev-loop.md
-  full: cd apps && ./gradlew :client:desktopTest :ui:desktopTest :swip-wiring:desktopTest
+  full: bash scripts/check-expect-actual.sh && bash scripts/check-no-direct-console.sh && cd apps && ./gradlew :client:verifyCommonMainContentDbMigration :client:desktopTest :ui:desktopTest :swip-wiring:desktopTest :androidApp:testDebugUnitTest
   kmp: cd apps && ./gradlew :client:desktopTest            # :ui for composables (recompiles :client)
   api: npm run test:routine-schema && npm run codegen && cd apps/api && npm run build:fn && npx vitest run
-  ui_snapshot: cd apps && ./gradlew :ui:snapshotUi -PsnapshotArgs="--list"
+  ui_snapshot: cd apps && ./gradlew --no-configuration-cache :ui:snapshotUi -PsnapshotArgs="--scene feed --preset busy --out build/review-feed.png"
+  android: cd apps && ./gradlew :androidApp:testDebugUnitTest :androidApp:assembleDebug :androidApp:bundleRelease
+  artifacts: python3 scripts/test_swip_artifacts.py && python3 scripts/check_swip_artifacts.py && bash scripts/check-debugdrawer-release.sh
   lint: none                 # the gates are the guard scripts below, not a linter
   migration_guard: cd apps && ./gradlew :client:verifyCommonMainContentDbMigration
   guards: bash scripts/check-expect-actual.sh && bash scripts/check-no-direct-console.sh
@@ -46,7 +49,7 @@ verify:                      # canonical copies live in processes/agent-dev-loop
 factory:
   swip: true                 # apps/swip-wiring; mandatory sanitizer leak test (ADR 0054)
   design_authority: none     # designs/ is in this repo; it is the authority for the shared modules too
-  debug_drawer: true         # com.sloopworks.debugdrawer:* 0.1.0 (debug) + -noop (release)
+  debug_drawer: true         # com.sloopworks.debugdrawer:* 0.1.1 (debug) + -noop (release)
   design_system: none        # dayfold does not consume com.sloopworks.ui:foundation yet
   shipyard_project: dayfold  # P-3
   product_atlas: none
@@ -61,3 +64,7 @@ gates:
   human_gate_when: [children-data, pricing, scope, llm-data-routing, gmail-scopes, external-actions, spend, legal]
   # The human gates are CLAUDE.md's hard guardrails 1-6. A change that touches one is a P0
   # and the verdict is ESCALATE-TO-OPERATOR, however good the code is.
+
+pack:
+  capabilities: [research, integration, native-oauth]
+  include: [api-verifier]

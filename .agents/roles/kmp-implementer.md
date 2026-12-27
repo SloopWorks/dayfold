@@ -61,8 +61,14 @@ the plan names, and the design-system primitives available in
    allow-list entry with a dated reason.
 9. Run `verify.kmp`, then the full `verify.full` before claiming done. Re-record
    goldens for intentional visual change — **every** platform golden dir.
-10. Capture the changed surface as an image (snapshot scene, emulator grab) and
-    attach it. A UI claim without a picture is unverified.
+10. Capture the changed surface and attach it. A UI claim without an artifact is
+    unverified. Cheapest path that works with no device:
+    `android preview render --fqn=<preview> --component-tree -o <dir>` — PNG plus
+    a JSON tree of bounds, semantics and modifiers. On a device, deploy with
+    `android install <build-ref>` (delta install, faster than `adb install`),
+    then `android screen capture -o` and `android layout --pretty`. Drive it with
+    `android input tap/text/swipe --match=single` and `id=`/`desc=` selectors,
+    never `adb shell input` coordinates.
 
 ## Output contract
 
