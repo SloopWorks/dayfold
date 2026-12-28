@@ -1,4 +1,4 @@
-1.5.0
+1.5.2
 kind: app
 roles: brief-shaper, design-director, plan-author, kmp-implementer, swip-instrumenter, adversarial-reviewer, compose-ui-reviewer, kmp-verifier, privacy-security-reviewer, simplification-reviewer, ci-doctor, doc-drift-auditor, release-shepherd, api-verifier, research-verifier, viability-skeptic, platform-integration-reviewer, mobile-auth-reviewer
-source: sha256:55e48b5ab2a520f585913776e8eba2ec1c41379f26146b3b40a8631e7dfdb47e
+source: sha256:c0c928cd6c8ed3aa503bc2ed1886093cd721857aece7cc30a364002566b4217f
